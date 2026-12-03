@@ -36,8 +36,7 @@ Prioridad de configuración: parámetros/propiedades Gradle, variables de entorn
 - `docs/`: documentación académica y seguimiento de la estabilización.
 - `deploy/`: configuración del servidor y plantilla para Azure.
 - `scripts/`: verificaciones y herramientas operativas.
-- `.github/workflows/ci.yml`: pruebas y APK demo en integración continua.
-- `.github/workflows/scheduled.yml`: pruebas semanales y ejecución manual.
+- `.github/workflows/build.yml`: pruebas, compilación firmada y publicación de versiones.
 
 ## Servidor
 
@@ -76,8 +75,9 @@ No introducir datos reales ni credenciales en las pruebas. Los tests HTTP utiliz
 
 ### GitHub Actions
 
-- **Integración continua** se ejecuta con cada push a `main` y en los pull requests. En el job **Android y backend**, abrir los pasos **Análisis Android**, **Pruebas de la app** y **Pruebas del backend**. El resumen de la corrida muestra los conteos de pruebas y los artefactos incluyen los reportes y el APK demo.
-- **Tareas programadas** ejecuta las pruebas los lunes a las 06:00 de Perú. Para probarla en el momento, abrir **Actions → Tareas programadas → Run workflow**, elegir `main` y abrir el job `weekly` de la ejecución.
+- **Build y Release** corre en los pushes a `main`, en los pull requests con destino a `main` y en los pushes de etiquetas `vX.Y.Z`. El job `test` ejecuta lint y pruebas unitarias de Android y del backend. Al pasar, `build` guarda APK y AAB como `app-<versión>-<ejecución>` durante siete días.
+- Los builds de push usan los secretos `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` y `KEY_PASSWORD`. El runner reconstruye la clave temporalmente y verifica el certificado del APK. Los pull requests generan binarios sin firma.
+- En una etiqueta, el job `release` adjunta el APK, el AAB y `SHA256SUMS.txt` al Release. La pantalla **Cuenta** muestra la versión compilada y el número de ejecución. La versión del examen funciona con datos de demostración y acceso local.
 
 
 ## Examen U2 - Tipo 3: privacidad y minimización

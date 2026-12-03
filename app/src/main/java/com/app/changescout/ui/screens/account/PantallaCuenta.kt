@@ -58,6 +58,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.app.changescout.BuildConfig
 import com.app.changescout.ui.screens.components.FondoOperativo
 import com.app.changescout.ui.theme.OutlineSubtle
 import com.app.changescout.ui.theme.SignalMint
@@ -631,6 +632,11 @@ private fun CabeceraCuenta(state: EstadoUiCuenta) {
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis
+    )
+    Text(
+        text = "Versión ${BuildConfig.VERSION_NAME} · Compilación ${BuildConfig.VERSION_CODE}",
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant
     )
     Spacer(modifier = Modifier.height(10.dp))
     EstadoLecturaChip(state.ultimaLectura)

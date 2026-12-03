@@ -36,6 +36,12 @@ val releaseStoreFile = configValue("RELEASE_STORE_FILE")
 val releaseStorePassword = configValue("RELEASE_STORE_PASSWORD")
 val releaseKeyAlias = configValue("RELEASE_KEY_ALIAS")
 val releaseKeyPassword = configValue("RELEASE_KEY_PASSWORD")
+val versionBase = "1.0.0"
+val versionCodeCi = configValue("CI_BUILD_NUMBER", "2").toInt()
+val versionNameCi = configValue("CI_VERSION_NAME", versionBase)
+val demoExamenRelease = configValue("EXAM_DEMO_RELEASE", "false").toBooleanStrict()
+val releaseSinFirmaPr = demoExamenRelease &&
+    configValue("EXAM_UNSIGNED_PR", "false").toBooleanStrict()
 
 fun String.asBuildConfigString(): String {
     return "\"${replace("\\", "\\\\").replace("\"", "\\\"")}\""
@@ -63,8 +69,8 @@ android {
         applicationId = "com.app.changescout"
         minSdk = 24
         targetSdk = 36
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = versionCodeCi
+        versionName = versionNameCi
         buildConfigField("boolean", "DEMO_MODE", "false")
         buildConfigField("boolean", "LOCAL_DEMO_LOGIN", "false")
 
@@ -112,9 +118,18 @@ android {
         }
         release {
             signingConfig = signingConfigs.findByName("distribucion")
-            buildConfigField("String", "MARKETPLACE_BACKEND_URL", marketplaceBackendUrl.asBuildConfigString())
-            buildConfigField("String", "SUPABASE_URL", supabaseUrl.asBuildConfigString())
-            buildConfigField("String", "SUPABASE_ANON_KEY", supabaseAnonKey.asBuildConfigString())
+            if (demoExamenRelease) {
+                applicationIdSuffix = ".si988u3"
+                buildConfigField("boolean", "DEMO_MODE", "true")
+                buildConfigField("boolean", "LOCAL_DEMO_LOGIN", "true")
+                buildConfigField("String", "MARKETPLACE_BACKEND_URL", "https://demo.invalid/".asBuildConfigString())
+                buildConfigField("String", "SUPABASE_URL", "".asBuildConfigString())
+                buildConfigField("String", "SUPABASE_ANON_KEY", "".asBuildConfigString())
+            } else {
+                buildConfigField("String", "MARKETPLACE_BACKEND_URL", marketplaceBackendUrl.asBuildConfigString())
+                buildConfigField("String", "SUPABASE_URL", supabaseUrl.asBuildConfigString())
+                buildConfigField("String", "SUPABASE_ANON_KEY", supabaseAnonKey.asBuildConfigString())
+            }
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
@@ -136,17 +151,21 @@ android {
 
 val verificarConfiguracionRelease by tasks.registering {
     doLast {
-        val host = runCatching { URI(marketplaceBackendUrl).host }.getOrNull()
-        check(marketplaceBackendUrl.startsWith("https://") && !host.isNullOrBlank() &&
-            !host.endsWith(".invalid") && !host.contains("YOUR_APP")) {
-            "Configura MARKETPLACE_BACKEND_URL con el servidor HTTPS verificado antes de generar release."
+        if (!demoExamenRelease) {
+            val host = runCatching { URI(marketplaceBackendUrl).host }.getOrNull()
+            check(marketplaceBackendUrl.startsWith("https://") && !host.isNullOrBlank() &&
+                !host.endsWith(".invalid") && !host.contains("YOUR_APP")) {
+                "Configura MARKETPLACE_BACKEND_URL con el servidor HTTPS verificado antes de generar release."
+            }
+            check(supabaseUrl.startsWith("https://") && supabaseAnonKey.isNotBlank() &&
+                !supabaseUrl.contains("YOUR_PROJECT")) { "Configura Supabase antes de generar release." }
+            check(!supabaseAnonKey.startsWith("sb_secret_")) { "La app solo admite una clave publica de Supabase." }
         }
-        check(supabaseUrl.startsWith("https://") && supabaseAnonKey.isNotBlank() &&
-            !supabaseUrl.contains("YOUR_PROJECT")) { "Configura Supabase antes de generar release." }
-        check(!supabaseAnonKey.startsWith("sb_secret_")) { "La app solo admite una clave publica de Supabase." }
-        check(releaseStoreFile.isNotBlank() && rootProject.file(releaseStoreFile).isFile &&
-            releaseStorePassword.isNotBlank() && releaseKeyAlias.isNotBlank() && releaseKeyPassword.isNotBlank()) {
-            "Configura RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS y RELEASE_KEY_PASSWORD. Conserva el certificado original."
+        if (!releaseSinFirmaPr) {
+            check(releaseStoreFile.isNotBlank() && rootProject.file(releaseStoreFile).isFile &&
+                releaseStorePassword.isNotBlank() && releaseKeyAlias.isNotBlank() && releaseKeyPassword.isNotBlank()) {
+                "Configura RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS y RELEASE_KEY_PASSWORD."
+            }
         }
     }
 }

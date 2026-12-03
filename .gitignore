@@ -30,6 +30,7 @@ fuera_apk/
 *.pem
 *.p12
 *.jks
+key.properties
 secrets.properties
 backend.zip
 *.rar
