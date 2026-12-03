@@ -638,6 +638,11 @@ private fun CabeceraCuenta(state: EstadoUiCuenta) {
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant
     )
+    Text(
+        text = "Edición de examen · APK y AAB",
+        style = MaterialTheme.typography.labelMedium,
+        color = MaterialTheme.colorScheme.primary
+    )
     Spacer(modifier = Modifier.height(10.dp))
     EstadoLecturaChip(state.ultimaLectura)
 }
